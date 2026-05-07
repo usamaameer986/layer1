@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CPL SIP — Layer 1: SAP Sampling Module</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+
+  :root {
+    --navy: #1A2B4A;
+    --blue: #2E75B6;
+    --blue-light: #4A9FD4;
+    --green: #27AE60;
+    --red: #E74C3C;
+    --amber: #F39C12;
+    --bg: #F4F7FB;
+    --card: #FFFFFF;
+    --border: #D8E4F0;
+    --text: #1A2B4A;
+    --muted: #6B7FA3;
+    --success-bg: #EBF8F0;
+    --danger-bg: #FDEDED;
+    --info-bg: #EBF4FD;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  header {
+    background: var(--navy);
+    padding: 18px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  header .logo {
+    font-size: 13px;
+    font-weight: 600;
+    color: #FFFFFF;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+
+  header .layer-badge {
+    background: var(--blue);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 12px;
+    border-radius: 20px;
+    letter-spacing: .04em;
+  }
+
+  .hero {
+    background: linear-gradient(135deg, var(--navy) 0%, #2A4A7F 100%);
+    padding: 40px 32px 32px;
+    color: #fff;
+  }
+
+  .hero h1 { font-size: 26px; font-weight: 600; margin-bottom: 8px; }
+  .hero p { font-size: 14px; color: rgba(255,255,255,.7); max-width: 600px; line-height: 1.6; }
+
+  .problem-bar {
+    background: #E74C3C22;
+    border: 1px solid #E74C3C55;
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-top: 20px;
+    font-size: 13px;
+    color: #FFB3AD;
+  }
+
+  .problem-bar strong { color: #FF6B6B; }
+
+  .main { padding: 28px 32px; max-width: 1100px; margin: 0 auto; }
+
+  .sim-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    margin-bottom: 16px;
+  }
+
+  /* ── SCENARIO FLOW ── */
+  .scenario {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 24px;
+  }
+
+  .scenario-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .scenario-num {
+    width: 28px; height: 28px;
+    background: var(--blue);
+    color: #fff;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 600;
+    flex-shrink: 0;
+  }
+
+  .scenario-title { font-size: 15px; font-weight: 600; color: var(--navy); }
+  .scenario-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  /* ── JOB ID DEMO ── */
+  .job-demo {
+    display: grid;
+    grid-template-columns: 1fr 60px 1fr;
+    gap: 0;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+
+  .before-box, .after-box {
+    border-radius: 10px;
+    padding: 16px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+  }
+
+  .before-box {
+    background: var(--danger-bg);
+    border: 1px solid #E74C3C44;
+  }
+
+  .after-box {
+    background: var(--success-bg);
+    border: 1px solid #27AE6044;
+  }
+
+  .box-label {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .before-box .box-label { color: var(--red); }
+  .after-box .box-label { color: var(--green); }
+
+  .mono-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 0;
+    border-bottom: 1px solid rgba(0,0,0,.06);
+    font-size: 11px;
+  }
+
+  .mono-row:last-child { border-bottom: none; }
+  .mono-key { color: var(--muted); min-width: 90px; }
+  .mono-val { color: var(--text); font-weight: 500; }
+  .mono-val.unknown { color: var(--red); }
+  .mono-val.known { color: var(--green); }
+
+  .arrow-mid {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    color: var(--blue);
+  }
+
+  /* ── FIORI DASHBOARD ── */
+  .fiori-wrap {
+    background: #0F1E3A;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+
+  .fiori-topbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .fiori-logo {
+    font-size: 11px;
+    font-weight: 700;
+    color: #4A9FD4;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+
+  .fiori-title {
+    font-size: 13px;
+    color: rgba(255,255,255,.8);
+    margin-left: 8px;
+  }
+
+  .fiori-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .fiori-kpi {
+    background: rgba(255,255,255,.06);
+    border: 1px solid rgba(255,255,255,.1);
+    border-radius: 8px;
+    padding: 12px;
+  }
+
+  .fiori-kpi-label { font-size: 9px; color: rgba(255,255,255,.5); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; }
+  .fiori-kpi-val { font-size: 20px; font-weight: 600; color: #fff; }
+  .fiori-kpi-sub { font-size: 9px; color: rgba(255,255,255,.4); margin-top: 2px; }
+  .fiori-kpi.green .fiori-kpi-val { color: #4ECB80; }
+  .fiori-kpi.amber .fiori-kpi-val { color: #F5C842; }
+  .fiori-kpi.red .fiori-kpi-val { color: #FF6B6B; }
+
+  .fiori-table-head {
+    display: grid;
+    grid-template-columns: 120px 90px 90px 80px 80px 80px 1fr;
+    gap: 4px;
+    padding: 6px 10px;
+    font-size: 9px;
+    color: rgba(255,255,255,.4);
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    border-bottom: 1px solid rgba(255,255,255,.08);
+    margin-bottom: 4px;
+  }
+
+  .fiori-table-row {
+    display: grid;
+    grid-template-columns: 120px 90px 90px 80px 80px 80px 1fr;
+    gap: 4px;
+    padding: 7px 10px;
+    font-size: 11px;
+    color: rgba(255,255,255,.8);
+    border-bottom: 1px solid rgba(255,255,255,.04);
+    align-items: center;
+    transition: background .2s;
+  }
+
+  .fiori-table-row:hover { background: rgba(255,255,255,.04); }
+
+  .status-pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 10px;
+    font-weight: 500;
+  }
+
+  .s-running { background: #1A4A7A; color: #4A9FD4; }
+  .s-done { background: #0F3A1F; color: #4ECB80; }
+  .s-waiting { background: #3A2A0A; color: #F5C842; }
+
+  /* ── COST BREAKDOWN ── */
+  .cost-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+
+  .cost-card {
+    background: var(--info-bg);
+    border: 1px solid var(--blue)22;
+    border-radius: 10px;
+    padding: 16px;
+  }
+
+  .cost-card-label { font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+  .cost-card-val { font-size: 20px; font-weight: 600; color: var(--navy); }
+  .cost-card-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .cost-card.was { background: var(--danger-bg); border-color: var(--red)22; }
+  .cost-card.was .cost-card-val { color: var(--red); }
+
+  /* ── KPI METER ── */
+  .kpi-section { margin-bottom: 24px; }
+  .kpi-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .kpi-name { font-size: 12px; color: var(--text); min-width: 200px; }
+  .kpi-bar-wrap { flex: 1; height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
+  .kpi-bar { height: 100%; border-radius: 4px; transition: width 1.5s ease; }
+  .kpi-bar.tracked { background: var(--green); }
+  .kpi-bar.missing { background: var(--border); }
+  .kpi-tag { font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 8px; min-width: 60px; text-align: center; }
+  .kpi-tag.yes { background: var(--success-bg); color: var(--green); }
+  .kpi-tag.sap { background: var(--info-bg); color: var(--blue); }
+  .kpi-tag.no { background: var(--danger-bg); color: var(--red); }
+
+  /* ── PHONE CHASING ── */
+  .phone-compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .phone-box {
+    border-radius: 10px;
+    padding: 16px;
+  }
+
+  .phone-box.before { background: var(--danger-bg); border: 1px solid #E74C3C33; }
+  .phone-box.after { background: var(--success-bg); border: 1px solid #27AE6033; }
+  .phone-box h4 { font-size: 12px; font-weight: 600; margin-bottom: 12px; }
+  .phone-box.before h4 { color: var(--red); }
+  .phone-box.after h4 { color: var(--green); }
+
+  .phone-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .phone-icon { font-size: 14px; flex-shrink: 0; margin-top: 1px; }
+
+  /* ── ANIMATE ── */
+  .fade-in {
+    opacity: 0;
+    transform: translateY(12px);
+    animation: fadeUp .5s ease forwards;
+  }
+
+  @keyframes fadeUp {
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .blink { animation: blink 1.5s ease-in-out infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+  .pulse-dot {
+    width: 8px; height: 8px;
+    background: var(--green);
+    border-radius: 50%;
+    display: inline-block;
+    animation: pulseDot 1.5s ease-in-out infinite;
+  }
+  @keyframes pulseDot { 0%,100%{transform:scale(1);opacity:1} 50%{transform:scale(1.5);opacity:.6} }
+
+  footer {
+    text-align: center;
+    padding: 24px;
+    font-size: 11px;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+    margin-top: 8px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">CPL — Sampling Intelligence Platform</div>
+  <div class="layer-badge">Layer 1 of 4 — SAP S/4HANA Module</div>
+</header>
+
+<div class="hero">
+  <h1>Layer 1: SAP Custom Sampling Module</h1>
+  <p>Every sample job gets a unique Job ID. Costs, materials, waste, and production status are tracked per job — not just monthly totals. The sales team sees live status on a Fiori dashboard without making a single phone call.</p>
+  <div class="problem-bar">
+    <strong>Root causes closed:</strong> RC1 — No per-job cost tracking &nbsp;|&nbsp; RC2 — No production visibility for sales
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- SCENARIO 1: The Job ID -->
+  <p class="sim-title">How it works — step by step</p>
+
+  <div class="scenario fade-in" style="animation-delay:.1s">
+    <div class="scenario-header">
+      <div class="scenario-num">1</div>
+      <div>
+        <div class="scenario-title">A sample request arrives — SAP instantly creates a Job ID</div>
+        <div class="scenario-sub">Before: costs lumped into monthly totals. After: every job has its own unique tracking ID.</div>
+      </div>
+    </div>
+    <div class="job-demo">
+      <div class="before-box">
+        <div class="box-label">❌ Before SIP</div>
+        <div class="mono-row"><span class="mono-key">Month:</span><span class="mono-val">Sep 2025</span></div>
+        <div class="mono-row"><span class="mono-key">Total cost:</span><span class="mono-val">Rs. 16.8M</span></div>
+        <div class="mono-row"><span class="mono-key">Per client:</span><span class="mono-val unknown">Unknown</span></div>
+        <div class="mono-row"><span class="mono-key">Per SKU:</span><span class="mono-val unknown">Unknown</span></div>
+        <div class="mono-row"><span class="mono-key">Per job:</span><span class="mono-val unknown">Unknown</span></div>
+        <div class="mono-row"><span class="mono-key">Waste/job:</span><span class="mono-val unknown">Unknown</span></div>
+      </div>
+      <div class="arrow-mid">→</div>
+      <div class="after-box">
+        <div class="box-label">✓ After SIP — SAP Job Record</div>
+        <div class="mono-row"><span class="mono-key">Job ID:</span><span class="mono-val known">SMP-2026-0041</span></div>
+        <div class="mono-row"><span class="mono-key">Client:</span><span class="mono-val known">Unilever (CLT-001)</span></div>
+        <div class="mono-row"><span class="mono-key">Material used:</span><span class="mono-val known">48.2 KG</span></div>
+        <div class="mono-row"><span class="mono-key">Labour hrs:</span><span class="mono-val known">3.5 hrs</span></div>
+        <div class="mono-row"><span class="mono-key">Machine mins:</span><span class="mono-val known">42 mins</span></div>
+        <div class="mono-row"><span class="mono-key">Waste logged:</span><span class="mono-val known">6.1 KG (12.6%)</span></div>
+        <div class="mono-row"><span class="mono-key">Job cost:</span><span class="mono-val known">Rs. 38,400</span></div>
+        <div class="mono-row"><span class="mono-key">Cost centre:</span><span class="mono-val known">F206601 (Roto)</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCENARIO 2: Fiori Dashboard -->
+  <div class="scenario fade-in" style="animation-delay:.2s">
+    <div class="scenario-header">
+      <div class="scenario-num">2</div>
+      <div>
+        <div class="scenario-title">Sales team opens Fiori — sees live production status instantly</div>
+        <div class="scenario-sub">No more spending 40% of the week making phone calls to the factory floor.</div>
+      </div>
+    </div>
+    <div class="fiori-wrap">
+      <div class="fiori-topbar">
+        <span class="fiori-logo">SAP Fiori</span>
+        <span class="fiori-title">FPD Sampling — Live Dashboard &nbsp; <span class="pulse-dot"></span> Live</span>
+      </div>
+      <div class="fiori-grid">
+        <div class="fiori-kpi green">
+          <div class="fiori-kpi-label">Active jobs</div>
+          <div class="fiori-kpi-val">24</div>
+          <div class="fiori-kpi-sub">In production now</div>
+        </div>
+        <div class="fiori-kpi amber">
+          <div class="fiori-kpi-label">Avg cycle (days)</div>
+          <div class="fiori-kpi-val">31</div>
+          <div class="fiori-kpi-sub">Target: 25–35</div>
+        </div>
+        <div class="fiori-kpi">
+          <div class="fiori-kpi-label">Month cost (Rs.)</div>
+          <div class="fiori-kpi-val">7.4M</div>
+          <div class="fiori-kpi-sub">Was: 11M avg</div>
+        </div>
+        <div class="fiori-kpi red">
+          <div class="fiori-kpi-label">Waste rate</div>
+          <div class="fiori-kpi-val">14.2%</div>
+          <div class="fiori-kpi-sub">Was: 20.5%</div>
+        </div>
+      </div>
+      <div class="fiori-table-head">
+        <span>Job ID</span><span>Client</span><span>SKU</span><span>Stage</span><span>Days</span><span>Cost (Rs.)</span><span>Status</span>
+      </div>
+      <div class="fiori-table-row">
+        <span style="font-family:'DM Mono',monospace;font-size:10px">SMP-2026-0041</span>
+        <span>Unilever</span><span>Surf Bar</span><span>Proofing</span><span>8</span><span>38,400</span>
+        <span><span class="status-pill s-running">Running</span></span>
+      </div>
+      <div class="fiori-table-row">
+        <span style="font-family:'DM Mono',monospace;font-size:10px">SMP-2026-0039</span>
+        <span>Pepsi</span><span>Lays BBQ</span><span>QC Sign-off</span><span>34</span><span>52,100</span>
+        <span><span class="status-pill s-waiting">Waiting client</span></span>
+      </div>
+      <div class="fiori-table-row">
+        <span style="font-family:'DM Mono',monospace;font-size:10px">SMP-2026-0038</span>
+        <span>Nestle</span><span>Milo Pack</span><span>Approved</span><span>27</span><span>29,800</span>
+        <span><span class="status-pill s-done">Approved ✓</span></span>
+      </div>
+      <div class="fiori-table-row">
+        <span style="font-family:'DM Mono',monospace;font-size:10px">SMP-2026-0037</span>
+        <span>P&G</span><span>Ariel 1KG</span><span>Shade Card</span><span>5</span><span>18,200</span>
+        <span><span class="status-pill s-running">Running</span></span>
+      </div>
+    </div>
+    <div class="phone-compare">
+      <div class="phone-box before">
+        <h4>❌ Before: 40% of week on phone</h4>
+        <div class="phone-item"><span class="phone-icon">📞</span><span>"Hello? Is the Unilever job done yet?" — call the factory</span></div>
+        <div class="phone-item"><span class="phone-icon">📞</span><span>"What's the status of Pepsi Lays?" — 3rd call today</span></div>
+        <div class="phone-item"><span class="phone-icon">📋</span><span>Export SAP → Excel → manually look up costs</span></div>
+        <div class="phone-item"><span class="phone-icon">❓</span><span>Cannot tell client an accurate delivery date</span></div>
+      </div>
+      <div class="phone-box after">
+        <h4>✓ After: Open Fiori dashboard</h4>
+        <div class="phone-item"><span class="phone-icon">📊</span><span>All jobs visible in real time — no calls needed</span></div>
+        <div class="phone-item"><span class="phone-icon">💬</span><span>"Your Lays BBQ job is in QC, 34 days in — on track"</span></div>
+        <div class="phone-item"><span class="phone-icon">💰</span><span>Cost per job computable instantly — no Excel export</span></div>
+        <div class="phone-item"><span class="phone-icon">📅</span><span>Accurate delivery promise based on real stage data</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCENARIO 3: KPI unlock -->
+  <div class="scenario fade-in" style="animation-delay:.3s">
+    <div class="scenario-header">
+      <div class="scenario-num">3</div>
+      <div>
+        <div class="scenario-title">KPIs unlocked — from 2 of 10 to 8 of 10 tracked</div>
+        <div class="scenario-sub">The SAP module directly enables 6 new KPIs that were impossible before.</div>
+      </div>
+    </div>
+    <div class="kpi-section">
+      <div class="kpi-row">
+        <span class="kpi-name">Total monthly sampling cost</span>
+        <div class="kpi-bar-wrap"><div class="kpi-bar tracked" style="width:100%"></div></div>
+        <span class="kpi-tag yes">Was tracked</span>
+      </div>
+      <div class="kpi-row">
+        <span class="kpi-name">End-to-end lead time</span>
+        <div class="kpi-bar-wrap"><div class="kpi-bar tracked" style="width:100%"></div></div>
+        <span class="kpi-tag yes">Was tracked</span>
+      </div>
+      <div class="kpi-row">
+        <span class="kpi-name">Cost per sample by client</span>
+        <div class="kpi-bar-wrap"><div class="kpi-bar tracked" style="width:100%"></div></div>
+        <span class="kpi-tag sap">SAP Module</span>
+      </div>
+      <div class="kpi-row">
+        <span class="kpi-name">Cost per sample by SKU</span>
+        <div class="kpi-bar-wrap"><div class="kpi-bar tracked" style="width:100%"></div></div>
+        <span class="kpi-tag sap">SAP Module</span>
+      </div>
+      <div class="kpi-row">
+        <span class="kpi-name">Material yield % per job</span>
+        <div class="kpi-bar-wrap"><div class="kpi-bar tracked" style="width:100%"></div></div>
+        <span class="kpi-tag sap">SAP Module</span>
+      </div>
+      <div class="kpi-row">
+        <span class="kpi-name">Production hrs absorbed by sampling</span>
+        <div class="kpi-bar-wrap"><div class="kpi-bar tracked" style="width:100%"></div></div>
+        <span class="kpi-tag sap">SAP Module</span>
+      </div>
+      <div class="kpi-row">
+        <span class="kpi-name">Waste per sampling job</span>
+        <div class="kpi-bar-wrap"><div class="kpi-bar tracked" style="width:100%"></div></div>
+        <span class="kpi-tag sap">SAP Module</span>
+      </div>
+      <div class="kpi-row">
+        <span class="kpi-name">Proofing repeat rate</span>
+        <div class="kpi-bar-wrap"><div class="kpi-bar tracked" style="width:100%"></div></div>
+        <span class="kpi-tag sap">SAP Module</span>
+      </div>
+      <div class="kpi-row">
+        <span class="kpi-name">Sample-to-order conversion rate</span>
+        <div class="kpi-bar-wrap"><div class="kpi-bar missing" style="width:100%"></div></div>
+        <span class="kpi-tag no">→ CRM (L2)</span>
+      </div>
+      <div class="kpi-row">
+        <span class="kpi-name">Client satisfaction score</span>
+        <div class="kpi-bar-wrap"><div class="kpi-bar missing" style="width:100%"></div></div>
+        <span class="kpi-tag no">→ Portal (L3)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCENARIO 4: What it costs -->
+  <div class="scenario fade-in" style="animation-delay:.4s">
+    <div class="scenario-header">
+      <div class="scenario-num">4</div>
+      <div>
+        <div class="scenario-title">What does this layer cost & save?</div>
+        <div class="scenario-sub">Vendor: Local SAP partner — Abacus Consulting / Systems Limited / NetSol Technologies</div>
+      </div>
+    </div>
+    <div class="cost-grid">
+      <div class="cost-card was">
+        <div class="cost-card-label">Without this layer (monthly bleed)</div>
+        <div class="cost-card-val">Rs. 11M</div>
+        <div class="cost-card-sub">Avg monthly sampling — no visibility</div>
+      </div>
+      <div class="cost-card">
+        <div class="cost-card-label">One-time CapEx investment</div>
+        <div class="cost-card-val" style="color:var(--navy)">Rs. 6.5–10.5M</div>
+        <div class="cost-card-sub">SAP module + Fiori dashboards</div>
+      </div>
+      <div class="cost-card" style="background:var(--success-bg);border-color:#27AE6022">
+        <div class="cost-card-label">Direct saving enabled</div>
+        <div class="cost-card-val" style="color:var(--green)">Rs. 540K–820K</div>
+        <div class="cost-card-sub">Per month via cycle efficiency gain</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  CPL Sampling Intelligence Platform — TME 6201 | Group 5, LUMS SDSB | Layer 1 of 4
+</footer>
+
+</body>
+</html>
